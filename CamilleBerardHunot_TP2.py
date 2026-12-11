@@ -11,8 +11,6 @@ class OutlinerOrganization(QWidget):
         self.create_ui()
 
     def create_ui(self):
-
-       
         layout = QVBoxLayout(self) 
 
         text_instruction = QLabel("enter JSON rule path")
@@ -73,20 +71,24 @@ class OutlinerOrganization(QWidget):
 
         #/////// SELECTION ///////
     
-        if checkbox_states["selection"]: 
-            item_selected = cmds.ls(selection=True) 
-
-            if not item_selected: 
+        if checkbox_states["selection"]:
+            item_selected = cmds.ls(selection=True)
+            if not item_selected:
                 QMessageBox.warning(self, "Warning", "Nothing selected in the outliner")
-                return 
-        else: 
-            item_selected = cmds.ls(type="transform") 
+                return
+        else:
+            item_selected = cmds.ls(type="transform")
+
+        default_cameras = {"persp", "top", "front", "side"}
+        prefixes = tuple(k for k in self.rules.keys() if k)
+        reordered_count = 0
+        total_rules_items = 0
 
         #/////// COLOR ///////
 
         cmds.undoInfo(openChunk=True)
+        cmds.refresh(suspend=True)
         try: 
-               
 
             if checkbox_states["color"]:
                 for item in item_selected: 
@@ -97,38 +99,56 @@ class OutlinerOrganization(QWidget):
                         if short_name.startswith(prefix):
                             try:
                                 cmds.setAttr(f"{item}.useOutlinerColor", True)
-                                cmds.setAttr(f"{item}.outlinerColor", color[0], color[1], color[2], type="double3") 
+                                cmds.setAttr(f"{item}.outlinerColor", 
+                                             color[0], 
+                                             color[1], 
+                                             color[2], 
+                                             type="double3") 
 
                             except Exception: 
-                                QMessageBox.warning(self, "Warning", f"Can't changecolor")
+                                pass
     
                 cmds.refresh(force=True) 
 
             #/////// REORDER ///////
 
             if checkbox_states["reorder"]:
-
-                prefixes = tuple(self.rules.keys())
+                prefixes = tuple(k for k in self.rules.keys() if k)
+                default_cameras = {"persp", "top", "front", "side"}
                 rules_items = [
-                    item for item in item_selected 
-                    if item.split("|")[-1].startswith(prefixes)
+                    item
+                    for item in item_selected
+                    if item.split("|")[-1] not in default_cameras
+                    and item.split("|")[-1].startswith(prefixes)
                 ]
 
-                rules_items = sorted(rules_items, key=lambda x: x.split("|")[-1].lower(), reverse=True)
-                reordered_count = 0
+                rules_items = sorted(
+                    rules_items,
+                    key=lambda x: x.split("|")[-1].lower(),
+                    reverse=True,
+                )
+                total_rules_items = len(rules_items)
 
                 for item in rules_items:
-                    try:
-                        cmds.reorder(item, front=True)
-                        reordered_count += 1
-                    
-                    except Exception as e:
-                        print(f"Impossible to reorganize {item} : {e}")
+                    if cmds.objExists(item):
+                        try:
+                            cmds.reorder(item, front=True)
+                            reordered_count += 1
+                        except Exception as e:
+                            print(f"Impossible to reorganize {item} : {e}")
+                       
 
-                QMessageBox.information(self, "Reorder", f"{reordered_count} / {len(rules_items)} reordered ")
+                
+       
         finally:
             cmds.undoInfo(closeChunk=True)
+            cmds.refresh(suspend=False)
 
+               
+        if checkbox_states["reorder"]:
+            QMessageBox.information(self, 
+                                    "Reorder", 
+                                    f"{reordered_count} / {total_rules_items} reordered")
  
 def main():
     global widget 
