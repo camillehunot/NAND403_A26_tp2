@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QWidget, QLabel,QVBoxLayout, QPushButton, QMessage
 class OutlinerOrganization(QWidget): 
     def __init__(self):
         super().__init__() 
-        self.setWindowTitle("Magic Outliner Organization")   
+        self.setWindowTitle("Correction Outliner Organization")   
         self.create_ui()
 
     def create_ui(self):
@@ -58,8 +58,7 @@ class OutlinerOrganization(QWidget):
                                 "Warning", "Could not load JSON file from path: \n" 
                                 + json_path 
                                 + "\n Please check the file path and try again") 
-            return False  
-            
+            return False   
 
     def on_click(self):
         
@@ -114,7 +113,6 @@ class OutlinerOrganization(QWidget):
 
             if checkbox_states["reorder"]:
                 prefixes = tuple(k for k in self.rules.keys() if k)
-                default_cameras = {"persp", "top", "front", "side"}
                 rules_items = [
                     item
                     for item in item_selected
@@ -135,10 +133,7 @@ class OutlinerOrganization(QWidget):
                             cmds.reorder(item, front=True)
                             reordered_count += 1
                         except Exception as e:
-                            print(f"Impossible to reorganize {item} : {e}")
-                       
-
-                
+                            print(f"Impossible to reorganize {item} : {e}")            
        
         finally:
             cmds.undoInfo(closeChunk=True)
